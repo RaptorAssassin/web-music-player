@@ -1,6 +1,11 @@
 'use client'
 import { useAppStore } from '@/lib/app-store'
-import { FastForwardIcon, PauseIcon, PlayIcon, RewindIcon } from 'lucide-react'
+import {
+  PauseIcon,
+  PlayIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+} from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Slider } from './ui/slider'
@@ -89,7 +94,7 @@ export function MusicControls() {
         />
         <div className="flex shrink-0 gap-2">
           <ControlButton onClick={() => previousTrack(true)}>
-            <RewindIcon size={35} />
+            <SkipBackIcon size={35} />
           </ControlButton>
           <ControlButton
             onClick={() => {
@@ -111,7 +116,7 @@ export function MusicControls() {
               addSongToQueue()
             }}
           >
-            <FastForwardIcon size={35} />
+            <SkipForwardIcon size={35} />
           </ControlButton>
         </div>
       </div>
@@ -125,7 +130,7 @@ type ControlButtonProps = {
   onClick?: () => void
 }
 
-function ControlButton({ children, className, onClick }: ControlButtonProps) {
+function ControlButton({ children, onClick }: ControlButtonProps) {
   return (
     <motion.button
       initial={{ scale: 1 }}

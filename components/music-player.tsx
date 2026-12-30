@@ -4,13 +4,10 @@ import { useEffect, useRef, useState } from 'react'
 import { MusicControls } from './music-controls'
 import { Card } from './ui/card'
 import { Queue } from './queue'
-import { Waveform } from './waveform'
 import { SongInfo } from './song-info'
 import { useAppStore } from '@/lib/app-store'
 import { Button } from './ui/button'
-import { InfoIcon, ListMusicIcon, Volume2Icon, VolumeIcon } from 'lucide-react'
-import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
-import { Slider } from './ui/slider'
+import { InfoIcon, ListMusicIcon } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -18,7 +15,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './ui/dialog'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
+import { VolumeControl } from './volume-control'
 
 export function MusicPlayer() {
   const setAudioPlayer = useAppStore((state) => state.setAudioPlayer)
@@ -27,12 +25,17 @@ export function MusicPlayer() {
   const [isQueueVisible, setIsQueueVisible] = useState<boolean>(true)
 
   const currentSong = useAppStore((state) => state.currentSong)
+  const volume = useAppStore((state) => state.volume)
 
   useEffect(() => {
     setAudioPlayer(audioPlayer)
-    if (!audioPlayer.current) return
-    audioPlayer.current.volume = 0.5
   }, [audioPlayer, setAudioPlayer])
+
+  useEffect(() => {
+    const audio = audioPlayer.current
+    if (!audio) return
+    audio.volume = volume
+  }, [audioPlayer, volume])
 
   useEffect(() => {
     const audio = audioPlayer.current
@@ -56,44 +59,28 @@ export function MusicPlayer() {
                 <Dialog>
                   <DialogTrigger
                     render={
-                      <Button variant="ghost">
+                      <Button variant="ghost" aria-label="Song credits">
                         <InfoIcon size={25} />
                       </Button>
                     }
                   />
                   <DialogContent>
                     <DialogTitle>Song Credits</DialogTitle>
-                    <DialogDescription>
-                      {currentSong?.credits}
+                    <DialogDescription className="break-words whitespace-pre-line">
+                      <CreditsText credits={currentSong.credits} />
                     </DialogDescription>
                   </DialogContent>
                 </Dialog>
               )}
               <Button
                 variant="ghost"
+                aria-label="Toggle queue"
+                aria-expanded={isQueueVisible}
                 onClick={() => setIsQueueVisible(!isQueueVisible)}
               >
                 <ListMusicIcon size={25} />
               </Button>
-              <div className="group h-full w-full">
-                <Button variant="ghost">
-                  <Volume2Icon size={25} className="" />
-                </Button>
-                <div className="opacity-0 group-hover:opacity-100">
-                  <Slider
-                    className="max-h-15"
-                    orientation="vertical"
-                    min={0.0}
-                    max={1.0}
-                    step={0.01}
-                    defaultValue={0.5}
-                    onValueChange={(v) => {
-                      if (!audioPlayer.current) return
-                      audioPlayer.current.volume = Array.isArray(v) ? v[0] : v
-                    }}
-                  />
-                </div>
-              </div>
+              <VolumeControl />
             </div>
             <div className="flex min-h-0 flex-1 flex-col">
               <SongInfo />
@@ -116,5 +103,17 @@ export function MusicPlayer() {
         </div>
       </Card>
     </>
+  )
+}
+
+function CreditsText({ credits }: { credits: string }) {
+  return credits.split(/(https?:\/\/[^\s]+)/g).map((part, index) =>
+    /^https?:\/\//.test(part) ? (
+      <a key={index} href={part} target="_blank" rel="noopener noreferrer">
+        {part}
+      </a>
+    ) : (
+      <span key={index}>{part}</span>
+    )
   )
 }

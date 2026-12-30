@@ -21,6 +21,30 @@ interface AppStore {
   setAudioPlayer: (audioPlayer: RefObject<HTMLAudioElement | null>) => void
 }
 
+type PersistedState = Pick<AppStore, 'queue' | 'history' | 'volume'>
+
+function isSong(value: unknown): value is Song {
+  if (typeof value !== 'object' || value === null) return false
+  const song = value as Partial<Song>
+  return (
+    typeof song.name === 'string' &&
+    typeof song.artist === 'string' &&
+    typeof song.cdnUrl === 'string' &&
+    Array.isArray(song.tags)
+  )
+}
+
+function sanitizeSongs(value: unknown, fallback: Song[]): Song[] {
+  if (!Array.isArray(value)) return fallback
+  return value.filter(isSong)
+}
+
+function sanitizeVolume(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(1, Math.max(0, value))
+    : fallback
+}
+
 export const useAppStore = create<AppStore>()(
   persist(
     (set) => ({
@@ -55,20 +79,39 @@ export const useAppStore = create<AppStore>()(
           }
         }),
       volume: 0.5,
-      setVolume: (volume: number) => set({ volume }),
+      setVolume: (volume: number) =>
+        set({ volume: Math.min(1, Math.max(0, volume)) }),
       audioPlayer: null,
       setAudioPlayer: (audioPlayer: RefObject<HTMLAudioElement | null>) =>
         set({ audioPlayer }),
     }),
     {
       name: 'music-player',
-      version: 1,
+      version: 2,
       migrate: (persistedState, version) => {
-        if (version < 1) return { queue: [], history: [] }
-        return persistedState as { queue: Song[]; history: Song[] }
+        if (version < 1) return { queue: [], history: [], volume: 0.5 }
+        const state = (persistedState ?? {}) as Partial<PersistedState>
+        return {
+          queue: sanitizeSongs(state.queue, []),
+          history: sanitizeSongs(state.history, []),
+          volume: sanitizeVolume(state.volume, 0.5),
+        }
+      },
+      merge: (persistedState, currentState) => {
+        const state = (persistedState ?? {}) as Partial<PersistedState>
+        return {
+          ...currentState,
+          queue: sanitizeSongs(state.queue, currentState.queue),
+          history: sanitizeSongs(state.history, currentState.history),
+          volume: sanitizeVolume(state.volume, currentState.volume),
+        }
       },
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ queue: s.queue, history: s.history }),
+      partialize: (s) => ({
+        queue: s.queue,
+        history: s.history,
+        volume: s.volume,
+      }),
     }
   )
 )
